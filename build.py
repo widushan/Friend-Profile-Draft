@@ -1,4 +1,4 @@
-import os, io, sys, json, math, random, urllib.request
+import os, io, sys, json, math, random, base64, urllib.request
 from datetime import datetime, date, timedelta
 from html import escape as e
 from PIL import Image, ImageOps
@@ -436,6 +436,13 @@ def tech_logo(name):
     return logos.get(name, f'<circle cx="12" cy="12" r="8" fill="{CYAN}"/>')
 
 
+def embed_image(rel_path):
+    if not os.path.exists(rel_path):
+        return None
+    with open(rel_path, "rb") as f:
+        return "data:image/jpeg;base64," + base64.b64encode(f.read()).decode("ascii")
+
+
 def ascii_art(url):
     src = "photo.jpg" if os.path.exists("photo.jpg") else None
     if src is None and url:
@@ -445,109 +452,168 @@ def ascii_art(url):
             src = None
     if src is None:
         return None
-    im = ImageOps.autocontrast(Image.open(src).convert("L")).resize((52, 28))
+    im = ImageOps.autocontrast(Image.open(src).convert("L")).resize((60, 34))
     ramp = " .:-=+*#%@"
-    return ["".join(ramp[im.getpixel((x, y)) * 9 // 255] for x in range(52)) for y in range(28)]
+    return ["".join(ramp[im.getpixel((x, y)) * 9 // 255] for x in range(60)) for y in range(34)]
 
 
-def build_header():
-    h = 264
+def build_header(cal):
+    h = 446
+    bg_uri = embed_image("themes/galaxy_bg.jpg")
+
+    # Compute last 12 weeks activity for the sleek bottom streak bar
+    weeks = cal.get("weeks") or []
+    recent_12 = weeks[-12:]
+    wk_totals = [sum(d.get("contributionCount", 0) for d in w.get("contributionDays", [])) for w in recent_12]
+    while len(wk_totals) < 12:
+        wk_totals.insert(0, 0)
+    max_wk = max(wk_totals) or 1
+    active_wks = sum(1 for v in wk_totals if v > 0)
+
     extra_defs = f'''
+    <linearGradient id="neonRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f472b6"/>
+      <stop offset="32%" stop-color="#a855f7"/>
+      <stop offset="68%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <filter id="neonGlow" x="-8%" y="-12%" width="116%" height="124%">
+      <feGaussianBlur stdDeviation="5.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="txtShadow" x="-10%" y="-20%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#05070e" flood-opacity="0.85"/>
+    </filter>
     <linearGradient id="heroName" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="65%" stop-color="#e2e8f0"/>
+      <stop offset="68%" stop-color="#eef2ff"/>
       <stop offset="100%" stop-color="#7dd3fc"/>
     </linearGradient>
-    <linearGradient id="ringA" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="{CYAN}" stop-opacity="0.7"/>
-      <stop offset="50%" stop-color="{VIOLET}" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="{PINK}" stop-opacity="0.65"/>
+    <linearGradient id="leftScrim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#060814" stop-opacity="0.78"/>
+      <stop offset="48%" stop-color="#080b1a" stop-opacity="0.46"/>
+      <stop offset="76%" stop-color="#080b1a" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#080b1a" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="ringB" x1="1" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="{GOLD}" stop-opacity="0.65"/>
-      <stop offset="50%" stop-color="{PINK}" stop-opacity="0.2"/>
-      <stop offset="100%" stop-color="{CYAN}" stop-opacity="0.5"/>
+    <linearGradient id="vpBottomFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="75%" stop-color="#070a14" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#070a14" stop-opacity="0.58"/>
     </linearGradient>
-    <radialGradient id="planetBlue" cx="35%" cy="30%" r="70%">
-      <stop offset="0%" stop-color="#7dd3fc"/>
-      <stop offset="50%" stop-color="#2563eb"/>
-      <stop offset="100%" stop-color="#172554"/>
-    </radialGradient>
-    <radialGradient id="planetPink" cx="35%" cy="30%" r="70%">
-      <stop offset="0%" stop-color="#f5d0fe"/>
-      <stop offset="50%" stop-color="#c026d3"/>
-      <stop offset="100%" stop-color="#4a044e"/>
-    </radialGradient>
+    <clipPath id="vpClip"><rect x="28" y="60" width="844" height="302" rx="12"/></clipPath>
     '''
 
-    # Subtle horizon curve
-    body = '''
-    <path d="M 0 248 Q 450 208 900 248 L 900 264 L 0 264 Z" fill="#131927" opacity="0.48"/>
-    <path d="M 0 248 Q 450 208 900 248" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
-    '''
+    # Ambient neon glow frame + dark macOS browser/README window
+    body = f'''
+    <rect x="14" y="14" width="872" height="418" rx="18" fill="none" stroke="url(#neonRim)" stroke-width="4.5" opacity="0.55" filter="url(#neonGlow)"/>
+    <rect x="14" y="14" width="872" height="418" rx="18" fill="#0b0f1a" stroke="url(#neonRim)" stroke-width="1.8"/>
 
-    # Eyebrow + Hero Name + Accent Bar (clean, balanced vertically without status pill)
-    body += t(46, 62, "// HELLO UNIVERSE, I'M", 11.5, CYAN, extra=f'font-family="{MONO}" font-weight="600" letter-spacing="2.4" opacity="0.9"')
-    body += t(44, 112, "Lakshitha Sankalpa", 44, "url(#heroName)", extra='font-weight="800" letter-spacing="-0.8"')
-    body += (
-        f'<rect x="46" y="126" width="180" height="3.2" rx="1.6" fill="url(#accentBar)" opacity="0.9"/>'
+    <!-- macOS Window Chrome Header -->
+    <circle cx="38" cy="37" r="5.2" fill="#ff5f56"/>
+    <circle cx="55" cy="37" r="5.2" fill="#ffbd2e"/>
+    <circle cx="72" cy="37" r="5.2" fill="#27c93f"/>
+    <svg x="92" y="28" width="18" height="18" viewBox="0 0 24 24">
+      <path d="M12 2.2C6.5 2.2 2 6.7 2 12.2C2 16.6 4.9 20.4 8.8 21.7C9.3 21.8 9.5 21.5 9.5 21.2V19.4C6.7 20 6.1 18.1 6.1 18.1C5.7 16.9 5 16.6 5 16.6C4.1 16 5.1 16 5.1 16C6.1 16.1 6.6 17 6.6 17C7.5 18.5 8.9 18.1 9.5 17.8C9.6 17.2 9.9 16.7 10.2 16.5C8 16.2 5.6 15.4 5.6 11.5C5.6 10.4 6 9.5 6.7 8.8C6.6 8.5 6.2 7.5 6.8 6.1C6.8 6.1 7.6 5.8 9.5 7.1C10.3 6.9 11.2 6.8 12 6.8C12.8 6.8 13.7 6.9 14.5 7.1C16.4 5.8 17.2 6.1 17.2 6.1C17.8 7.5 17.4 8.5 17.3 8.8C18 9.5 18.4 10.4 18.4 11.5C18.4 15.4 16 16.2 13.8 16.5C14.1 16.8 14.5 17.4 14.5 18.3V21.2C14.5 21.5 14.7 21.8 15.2 21.7C19.1 20.4 22 16.6 22 12.2C22 6.7 17.5 2.2 12 2.2Z" fill="#e2e8f0"/>
+    </svg>
+    <circle cx="126" cy="37" r="9.5" fill="#1e293b" stroke="url(#neonRim)" stroke-width="1.2"/>
+    <text x="126" y="40.5" font-size="9.5" fill="#f8fafc" text-anchor="middle" font-weight="800">LS</text>
+    '''
+    body += t(144, 41, "LakshithaSankalpa", 12.5, "#f1f5f9", extra='font-weight="600"')
+    body += t(266, 41, "/", 12.5, MUTED)
+    body += t(278, 41, "README.md", 12.5, DIM, extra=f'font-family="{MONO}"')
+    body += t(866, 41, "Preview", 12.5, DIM, "end", extra='font-weight="500"')
+
+    # Galaxy Viewport inside Window
+    vp_bg = (
+        f'<image href="{bg_uri}" x="28" y="60" width="844" height="302" preserveAspectRatio="xMidYMid slice"/>'
+        if bg_uri
+        else '<rect x="28" y="60" width="844" height="302" fill="#0b0920"/>'
+    )
+    # Subtle animated twinkling star specks over the galaxy scene
+    random.seed(99)
+    vp_stars = "".join(
+        f'<circle class="tw" style="animation-delay:{random.random()*4:.1f}s" cx="{random.randint(40,860)}" cy="{random.randint(72,350)}" r="{random.choice([0.6,0.9,1.2])}" fill="#ffffff" opacity="0.7"/>'
+        for _ in range(28)
     )
 
-    # Role Pills with icons
+    body += f'''
+    <g clip-path="url(#vpClip)">
+      {vp_bg}
+      <rect x="28" y="60" width="844" height="302" fill="url(#leftScrim)"/>
+      <rect x="28" y="60" width="844" height="302" fill="url(#vpBottomFade)"/>
+      {vp_stars}
+    </g>
+    <rect x="28" y="60" width="844" height="302" rx="12" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+    '''
+
+    # Top viewport corner tags (Image 3 layout)
+    body += t(46, 85, "GALAXY  ·  @LAKSHITHASANKALPA", 10.5, "#cbd5e1", extra=f'font-family="{MONO}" font-weight="600" letter-spacing="1.6" opacity="0.88"')
+    body += (
+        f'<rect x="734" y="70" width="122" height="22" rx="11" fill="#10b981" fill-opacity="0.22" stroke="#34d399" stroke-opacity="0.7" stroke-width="1"/>'
+        f'<circle cx="748" cy="81" r="3" fill="#34d399" class="pulse"/>'
+        + t(758, 84.5, "COSMIC · LIVE", 9.5, "#a7f3d0", extra=f'font-family="{MONO}" font-weight="700" letter-spacing="0.9"')
+    )
+
+    # Merged Hero Content (Image 2 content over Image 4 galaxy inside Image 3 window)
+    body += t(48, 134, "// HELLO UNIVERSE, I'M", 11.5, CYAN, extra=f'font-family="{MONO}" font-weight="700" letter-spacing="2.4"')
+    body += t(46, 184, "Lakshitha Sankalpa", 42, "url(#heroName)", extra='font-weight="800" letter-spacing="-0.8" filter="url(#txtShadow)"')
+    body += '<rect x="48" y="198" width="186" height="3.4" rx="1.7" fill="url(#neonRim)"/>'
+
+    # Role Glass Pills
     roles = [
-        ("Full Stack Developer", CYAN, '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
-        ("Freelancer", VIOLET, '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round"/>'),
-        ("Volunteer", PINK, '<path d="M12 21s-7-4.5-9-9a5.2 5.2 0 0 1 9-3.4A5.2 5.2 0 0 1 21 12c-2 4.5-9 9-9 9z" fill="none" stroke="#f472b6" stroke-width="1.9" stroke-linejoin="round"/>'),
+        ("Full Stack Developer", '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
+        ("Freelancer", '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="none" stroke="#c084fc" stroke-width="2" stroke-linejoin="round"/>'),
+        ("Volunteer", '<path d="M12 21s-7-4.5-9-9a5.2 5.2 0 0 1 9-3.4A5.2 5.2 0 0 1 21 12c-2 4.5-9 9-9 9z" fill="none" stroke="#f472b6" stroke-width="1.9" stroke-linejoin="round"/>'),
     ]
-    rx = 44
-    for label, color, icon in roles:
-        rw = len(label) * 7.5 + 44
+    rx = 48
+    for label, icon in roles:
+        rw = len(label) * 7.5 + 42
         body += (
-            f'<rect x="{rx:.0f}" y="148" width="{rw:.0f}" height="34" rx="10" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
-            f'<rect x="{rx+1:.0f}" y="149" width="{rw-2:.0f}" height="1" fill="url(#topSheen)"/>'
-            f'<svg x="{rx+11:.0f}" y="157" width="16" height="16" viewBox="0 0 24 24">{icon}</svg>'
-            + t(rx + 33, 169, label, 12.5, TXT, extra='font-weight="600"')
+            f'<rect x="{rx:.0f}" y="220" width="{rw:.0f}" height="34" rx="10" fill="#0b1020" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1"/>'
+            f'<svg x="{rx+11:.0f}" y="229" width="16" height="16" viewBox="0 0 24 24">{icon}</svg>'
+            + t(rx + 33, 241, label, 12.5, "#f8fafc", extra='font-weight="600"')
         )
         rx += rw + 10
 
-    # Meta info row (location + company)
+    # Location & company row
     body += (
-        '<svg x="46" y="201" width="14" height="14" viewBox="0 0 24 24">'
-        '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z" fill="none" stroke="#94a3b8" stroke-width="2"/>'
+        '<svg x="48" y="274" width="14" height="14" viewBox="0 0 24 24">'
+        '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z" fill="none" stroke="#cbd5e1" stroke-width="2"/>'
         '<circle cx="12" cy="9.5" r="2.2" fill="#38bdf8"/></svg>'
-        + t(65, 212, "Negombo, Sri Lanka", 12.5, DIM, extra='font-weight="500"')
-        + t(194, 212, "•", 12.5, MUTED)
-        + '<svg x="208" y="201" width="14" height="14" viewBox="0 0 24 24">'
-        '<rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="#94a3b8" stroke-width="2"/>'
-        '<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" fill="none" stroke="#94a3b8" stroke-width="2"/></svg>'
-        + t(228, 212, "Enrich Arcane (Pvt) Ltd", 12.5, DIM, extra='font-weight="500"')
+        + t(67, 285, "Negombo, Sri Lanka", 12.5, "#e2e8f0", extra='font-weight="500"')
+        + t(196, 285, "•", 12.5, "#94a3b8")
+        + '<svg x="210" y="274" width="14" height="14" viewBox="0 0 24 24">'
+        '<rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="#cbd5e1" stroke-width="2"/>'
+        '<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" fill="none" stroke="#cbd5e1" stroke-width="2"/></svg>'
+        + t(230, 285, "Enrich Arcane (Pvt) Ltd", 12.5, "#e2e8f0", extra='font-weight="500"')
     )
 
-    # Right side: Refined Cosmic Orbital Solar System
-    cx, cy = 735, 132
-    orbit1 = f"M{cx-118},{cy}a118,38 0 1,0 236,0a118,38 0 1,0 -236,0"
-    orbit2 = f"M{cx-82},{cy}a82,27 0 1,0 164,0a82,27 0 1,0 -164,0"
-    body += f'''
-    <circle cx="{cx}" cy="{cy}" r="106" fill="none" stroke="#94a3b8" stroke-opacity="0.09" stroke-dasharray="3 6"/>
-    <circle cx="{cx}" cy="{cy}" r="102" fill="url(#sunCore)" opacity="0.82"/>
-    <g transform="rotate(-18 {cx} {cy})">
-      <ellipse cx="{cx}" cy="{cy}" rx="118" ry="38" fill="none" stroke="url(#ringA)" stroke-width="1.4"/>
-      <ellipse cx="{cx}" cy="{cy}" rx="82" ry="27" fill="none" stroke="url(#ringB)" stroke-width="1.1" stroke-dasharray="6 4"/>
-      <g>
-        <circle r="10" fill="url(#planetBlue)"/>
-        <circle cx="-2.8" cy="-2.8" r="2.6" fill="#e0f2fe" opacity="0.6"/>
-        <animateMotion dur="18s" repeatCount="indefinite" path="{orbit1}"/>
-      </g>
-      <g>
-        <circle r="6.8" fill="url(#planetPink)"/>
-        <animateMotion dur="11s" begin="-4s" repeatCount="indefinite" path="{orbit2}"/>
-      </g>
-    </g>
-    <circle cx="{cx}" cy="{cy}" r="32" fill="url(#sunCore)"/>
-    <circle cx="{cx}" cy="{cy}" r="16" fill="#fffbeb" opacity="0.92"/>
-    <circle cx="{cx}" cy="{cy}" r="22" fill="none" stroke="#fde68a" stroke-opacity="0.35" stroke-width="1"/>
-    '''
-    save("header", h, body, seed=11, extra_defs=extra_defs, cosmic=True)
+    # Bottom Window Footer Bar (Image 3 style: contributions summary + 12-week glowing activity blocks)
+    contribs_yr = cal.get("totalContributions", 0)
+    body += (
+        f'<text x="32" y="393" font-size="17" fill="#ffffff" font-weight="800" font-style="italic">{contribs_yr:,}'
+        f'<tspan font-size="13.5" fill="#94a3b8" font-weight="500" font-style="normal">  contributions this year  ·  galaxy active</tspan></text>'
+        + t(32, 414, "Crafting modern full-stack web applications & open-source software.", 11.5, MUTED)
+    )
+
+    # Right footer: 12-week activity blocks
+    body += t(870, 383, f"ACTIVITY  {active_wks}/12 WEEKS", 9.8, "#94a3b8", "end", extra=f'font-family="{MONO}" font-weight="700" letter-spacing="1.2"')
+    bx0 = 870 - (12 * 22 - 4)
+    for wi, val in enumerate(wk_totals):
+        ratio = val / max_wk if val > 0 else 0
+        if val == 0:
+            col, op = "#1e293b", "0.85"
+        elif ratio < 0.25:
+            col, op = "#1d4ed8", "0.9"
+        elif ratio < 0.55:
+            col, op = "#2563eb", "0.95"
+        elif ratio < 0.8:
+            col, op = "#38bdf8", "0.95"
+        else:
+            col, op = "#a855f7", "1"
+        bx = bx0 + wi * 22
+        body += f'<rect x="{bx}" y="392" width="18" height="14" rx="3.5" fill="{col}" opacity="{op}"/>'
+
+    save("header", h, body, seed=11, extra_defs=extra_defs, cosmic=False)
 
 
 def build_cards(repo_count, stars_count, followers_count, since_year):
@@ -680,52 +746,43 @@ def build_contrib(cal):
 
 
 def build_about(avatar_url):
-    h = 472
-    icon = '<path d="M5 7l5 5-5 5M12 17h7" fill="none" stroke="#c084fc" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
+    h = 512
     body = section_header(
         "// 02 · DEVELOPER PROFILE",
         "About Lakshitha",
-        icon,
+        "",
         accent=VIOLET,
         right_pill="lakshitha@galaxy",
         y=20,
     )
 
-    # Left panel: ASCII Avatar Card
-    body += (
-        f'<rect x="26" y="88" width="356" height="358" rx="14" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
-        f'<rect x="26" y="88" width="356" height="32" rx="14" fill="#171e2e"/>'
-        f'<rect x="26" y="106" width="356" height="14" fill="#171e2e"/>'
-        f'<line x1="26" y1="120" x2="382" y2="120" stroke="{LINE}" stroke-width="1"/>'
-        f'<circle cx="44" cy="104" r="4.5" fill="#fb7185"/><circle cx="59" cy="104" r="4.5" fill="#fbbf24"/><circle cx="74" cy="104" r="4.5" fill="#34d399"/>'
-        + t(204, 108, "avatar.ascii — 52×28", 11, DIM, "middle", extra=f'font-family="{MONO}"')
-    )
+    # Left panel: Full-height ASCII Avatar Card (NO top title bar — restored 60x34 height!)
+    body += f'<rect x="26" y="88" width="372" height="400" rx="14" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
 
     lines = ascii_art(avatar_url)
     if lines:
         for i, line in enumerate(lines):
-            body += t(40, 140 + i * 10.6, line, 9.6, "#cbd5e1", extra=f'font-family="{MONO}" xml:space="preserve" textLength="328"')
+            body += t(36, 108 + i * 11.2, line, 10, "#cbd5e1", extra=f'font-family="{MONO}" xml:space="preserve" textLength="352"')
     else:
-        # Clean holographic avatar placeholder for offline --demo mode
-        cx, cy = 204, 272
+        cx, cy = 212, 272
         body += (
-            f'<circle cx="{cx}" cy="{cy}" r="74" fill="none" stroke="{LINE}" stroke-dasharray="5 5"/>'
-            f'<circle cx="{cx}" cy="{cy}" r="56" fill="#0d111a" stroke="{LINE}" stroke-width="1.4"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="78" fill="none" stroke="{LINE}" stroke-dasharray="5 5"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="58" fill="#0d111a" stroke="{LINE}" stroke-width="1.4"/>'
             f'<circle cx="{cx}" cy="{cy-14}" r="18" fill="none" stroke="{CYAN}" stroke-width="2.2"/>'
             f'<path d="M{cx-30} {cy+32} C{cx-28} {cy+10} {cx+28} {cy+10} {cx+30} {cy+32}" fill="none" stroke="{CYAN}" stroke-width="2.2" stroke-linecap="round"/>'
-            + t(cx, 386, "LakshithaSankalpa", 13, TXT, "middle", extra=f'font-family="{MONO}" font-weight="700"')
-            + t(cx, 406, "Live ASCII portrait renders on GitHub Actions", 10, MUTED, "middle", extra=f'font-family="{MONO}"')
+            + t(cx, 396, "LakshithaSankalpa", 13, TXT, "middle", extra=f'font-family="{MONO}" font-weight="700"')
+            + t(cx, 416, "Full 60×34 ASCII portrait renders on GitHub Actions", 10, MUTED, "middle", extra=f'font-family="{MONO}"')
         )
 
-    # Right panel: Terminal Bio Card
-    tx, tw = 398, 476
+    # Right panel: Terminal Bio Card matching 400px height
+    tx, tw = 412, 462
     body += (
-        f'<rect x="{tx}" y="88" width="{tw}" height="358" rx="14" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
-        f'<rect x="{tx}" y="88" width="{tw}" height="32" rx="14" fill="#171e2e"/>'
-        f'<rect x="{tx}" y="106" width="{tw}" height="14" fill="#171e2e"/>'
-        f'<line x1="{tx}" y1="120" x2="{tx+tw}" y2="120" stroke="{LINE}" stroke-width="1"/>'
-        f'<circle cx="{tx+18}" cy="104" r="4.5" fill="#fb7185"/><circle cx="{tx+33}" cy="104" r="4.5" fill="#fbbf24"/><circle cx="{tx+48}" cy="104" r="4.5" fill="#34d399"/>'
-        + t(tx + 68, 108, "lakshitha@galaxy ~ % neofetch --profile", 11, CYAN, extra=f'font-family="{MONO}"')
+        f'<rect x="{tx}" y="88" width="{tw}" height="400" rx="14" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
+        f'<rect x="{tx}" y="88" width="{tw}" height="34" rx="14" fill="#171e2e"/>'
+        f'<rect x="{tx}" y="108" width="{tw}" height="14" fill="#171e2e"/>'
+        f'<line x1="{tx}" y1="122" x2="{tx+tw}" y2="122" stroke="{LINE}" stroke-width="1"/>'
+        f'<circle cx="{tx+18}" cy="105" r="4.5" fill="#fb7185"/><circle cx="{tx+33}" cy="105" r="4.5" fill="#fbbf24"/><circle cx="{tx+48}" cy="105" r="4.5" fill="#34d399"/>'
+        + t(tx + 68, 109, "lakshitha@galaxy ~ % neofetch --profile", 11, CYAN, extra=f'font-family="{MONO}"')
     )
 
     info = [
@@ -740,18 +797,18 @@ def build_about(avatar_url):
         ("Email", "lakshithasankalpa356@gmail.com", PINK),
     ]
     for i, (k, v, vc) in enumerate(info):
-        ry = 148 + i * 31.5
+        ry = 156 + i * 36
         if i > 0:
-            body += f'<line x1="{tx+18}" y1="{ry-19}" x2="{tx+tw-18}" y2="{ry-19}" stroke="{LINE}" stroke-opacity="0.45" stroke-width="0.8"/>'
+            body += f'<line x1="{tx+18}" y1="{ry-21}" x2="{tx+tw-18}" y2="{ry-21}" stroke="{LINE}" stroke-opacity="0.45" stroke-width="0.8"/>'
         body += t(tx + 20, ry, f"▸ {k}", 12.5, PINK, extra=f'font-family="{MONO}" font-weight="700"')
         if k == "Freelance":
             body += (
-                f'<rect x="{tx+130}" y="{ry-14}" width="182" height="21" rx="10.5" fill="#0b2a22" stroke="{MINT}" stroke-opacity="0.55"/>'
-                f'<circle cx="{tx+143}" cy="{ry-3.5}" r="3" fill="{MINT}"/>'
-                + t(tx + 153, ry + 0.5, v, 11.5, "#a7f3d0", extra=f'font-family="{MONO}" font-weight="700"')
+                f'<rect x="{tx+128}" y="{ry-14}" width="182" height="22" rx="11" fill="#0b2a22" stroke="{MINT}" stroke-opacity="0.55"/>'
+                f'<circle cx="{tx+141}" cy="{ry-3}" r="3" fill="{MINT}"/>'
+                + t(tx + 151, ry + 1, v, 11.5, "#a7f3d0", extra=f'font-family="{MONO}" font-weight="700"')
             )
         else:
-            body += t(tx + 132, ry, v, 12.5, vc, extra=f'font-family="{MONO}"')
+            body += t(tx + 130, ry, v, 12.5, vc, extra=f'font-family="{MONO}"')
 
     save("about", h, body, seed=14)
 
@@ -1050,46 +1107,164 @@ def build_stats(d, repos, stars_count):
 
 
 def build_orbit(repos):
-    h = 500
-    icon = '<circle cx="12" cy="12" r="3" fill="#e879f9"/><ellipse cx="12" cy="12" rx="10" ry="4.2" fill="none" stroke="#38bdf8" stroke-width="1.6" transform="rotate(-25 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" fill="none" stroke="#e879f9" stroke-width="1.4" transform="rotate(35 12 12)"/>'
-    body = section_header(
+    h = 520
+    space_uri = embed_image("themes/space_bg.jpg")
+
+    extra_defs = '''
+    <linearGradient id="spaceTopFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#070a12" stop-opacity="0.92"/>
+      <stop offset="18%" stop-color="#070a12" stop-opacity="0.62"/>
+      <stop offset="32%" stop-color="#070a12" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="fieryCorona" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff7ed" stop-opacity="0.95"/>
+      <stop offset="28%" stop-color="#fb923c" stop-opacity="0.85"/>
+      <stop offset="52%" stop-color="#dc2626" stop-opacity="0.45"/>
+      <stop offset="76%" stop-color="#991b1b" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fierySun" cx="42%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="30%" stop-color="#facc15"/>
+      <stop offset="62%" stop-color="#ea580c"/>
+      <stop offset="88%" stop-color="#b91c1c"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </radialGradient>
+    <filter id="sunFlare" x="-30%" y="-30%" width="160%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.16" numOctaves="3" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <!-- 6 Realistic 3D-shaded Planet Gradients (lit side + night shadow crescent) -->
+    <radialGradient id="pl0" cx="30%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#f5e6d3"/>
+      <stop offset="45%" stop-color="#94877c"/>
+      <stop offset="78%" stop-color="#332e2c"/>
+      <stop offset="100%" stop-color="#0c0b0e"/>
+    </radialGradient>
+    <radialGradient id="pl1" cx="30%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="40%" stop-color="#2563eb"/>
+      <stop offset="74%" stop-color="#172554"/>
+      <stop offset="100%" stop-color="#050816"/>
+    </radialGradient>
+    <radialGradient id="pl2" cx="28%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#fdba74"/>
+      <stop offset="42%" stop-color="#ea580c"/>
+      <stop offset="76%" stop-color="#7c2d12"/>
+      <stop offset="100%" stop-color="#140705"/>
+    </radialGradient>
+    <radialGradient id="pl3" cx="32%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="45%" stop-color="#d97706"/>
+      <stop offset="78%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#0f0704"/>
+    </radialGradient>
+    <radialGradient id="pl4" cx="32%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#a5b4fc"/>
+      <stop offset="42%" stop-color="#4f46e5"/>
+      <stop offset="76%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#070517"/>
+    </radialGradient>
+    <radialGradient id="pl5" cx="35%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="35%" stop-color="#0f766e"/>
+      <stop offset="72%" stop-color="#042f2e"/>
+      <stop offset="100%" stop-color="#020a0d"/>
+    </radialGradient>
+    <linearGradient id="saturnRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.85"/>
+      <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.78"/>
+      <stop offset="75%" stop-color="#a855f7" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#60a5fa" stop-opacity="0.65"/>
+    </linearGradient>
+    '''
+
+    # Full-bleed authentic Milky Way deep-space backdrop + subtle top header scrim
+    body = ""
+    if space_uri:
+        body += f'<image href="{space_uri}" x="0" y="0" width="900" height="{h}" preserveAspectRatio="xMidYMid slice"/>'
+    body += f'<rect x="0" y="0" width="900" height="{h}" fill="url(#spaceTopFade)"/>'
+
+    body += section_header(
         "// 06 · PROJECT GALAXY",
         "Repositories in Orbit",
-        icon,
+        "",
         accent=PINK,
         right_pill="Recently Updated",
         y=20,
     )
 
-    cx, cy = 450, 282
-    body += (
-        f'<circle cx="{cx}" cy="{cy}" r="84" fill="url(#sunCore)"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="21" fill="#fffbeb" opacity="0.95"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="28" fill="none" stroke="#fde68a" stroke-opacity="0.45" stroke-width="1.2"/>'
-    )
+    cx, cy = 450, 304
+    tilt_deg = -16.0
+    tilt_rad = math.radians(tilt_deg)
+    cos_t, sin_t = math.cos(tilt_rad), math.sin(tilt_rad)
 
-    palette = [CYAN, PINK, GOLD, MINT, VIOLET, "#60a5fa"]
+    # First draw all 6 tilted elliptical orbital tracks (Image 5 crisp silver-white perspective orbits)
+    orbit_specs = []
     for i, r in enumerate(repos[:6]):
-        rx = 118 + i * 50
-        ry = 34 + i * 22
-        dur = 22 + i * 8
-        col = palette[i % len(palette)]
-        path = f"M{cx-rx},{cy}a{rx},{ry} 0 1,0 {2*rx},0a{rx},{ry} 0 1,0 {-2*rx},0"
+        rx = 96 + i * 58
+        ry = 30 + i * 24
+        x1, y1 = cx - rx * cos_t, cy - rx * sin_t
+        x2, y2 = cx + rx * cos_t, cy + rx * sin_t
+        path = f"M{x1:.1f},{y1:.1f} A{rx},{ry} {tilt_deg:.0f} 1,0 {x2:.1f},{y2:.1f} A{rx},{ry} {tilt_deg:.0f} 1,0 {x1:.1f},{y1:.1f}"
+        orbit_specs.append((i, r, rx, ry, path))
+        body += f'<path d="{path}" fill="none" stroke="#e2e8f0" stroke-opacity="{0.36 - i*0.03:.2f}" stroke-width="1"/>'
+
+    # Blazing Fiery Photorealistic Sun Core at center
+    body += f'''
+    <circle cx="{cx}" cy="{cy}" r="76" fill="url(#fieryCorona)"/>
+    <circle cx="{cx}" cy="{cy}" r="33" fill="#ef4444" opacity="0.55" filter="url(#sunFlare)"/>
+    <circle cx="{cx}" cy="{cy}" r="28" fill="url(#fierySun)"/>
+    <circle cx="{cx-7}" cy="{cy-6}" r="9" fill="#fef08a" opacity="0.55" filter="url(#sunFlare)"/>
+    <circle cx="{cx+6}" cy="{cy+5}" r="7" fill="#fb923c" opacity="0.6" filter="url(#sunFlare)"/>
+    <circle cx="{cx-2}" cy="{cy+2}" r="4.5" fill="#ffffff" opacity="0.5"/>
+    '''
+
+    # Planet radii & rim halo colors matching Image 5 realistic solar system
+    planet_radii = [9.5, 13.0, 11.5, 13.5, 16.5, 13.0]
+    planet_rims = ["#cbd5e1", "#38bdf8", "#fb923c", "#c084fc", "#818cf8", "#2dd4bf"]
+    # Spread initial orbital phase cleanly around all 4 quadrants so no labels collide
+    phase_fracs = [0.12, 0.84, 0.34, 0.56, 0.96, 0.24]
+
+    for i, r, rx, ry, path in orbit_specs:
+        dur = 26 + i * 9
+        begin = -dur * phase_fracs[i]
+        pr = planet_radii[i]
+        rim = planet_rims[i]
         rname = r["name"][:22]
         pw = len(rname) * 6.8 + 18
-        pr = 8.5 + (i % 3) * 2.5
+
+        planet_graphic = ""
+        if i == 3:
+            # Saturn-like ringed planet (back ring half -> planet body -> front ring half!)
+            planet_graphic += (
+                f'<ellipse cx="0" cy="0" rx="{pr*2.15:.1f}" ry="{pr*0.58:.1f}" fill="none" stroke="url(#saturnRing)" stroke-width="5.2" opacity="0.88" transform="rotate(-14)"/>'
+                f'<circle r="{pr:.1f}" fill="url(#pl3)"/>'
+                # Front lower arc of ring passing over the planet for real 3D overlap
+                f'<path d="M {-pr*2.15:.1f} 0 A {pr*2.15:.1f} {pr*0.58:.1f} 0 0 0 {pr*2.15:.1f} 0" fill="none" stroke="url(#saturnRing)" stroke-width="4.5" opacity="0.92" transform="rotate(-14)"/>'
+            )
+        else:
+            planet_graphic += (
+                f'<circle r="{pr+3.5:.1f}" fill="{rim}" opacity="0.16"/>'
+                f'<circle r="{pr:.1f}" fill="url(#pl{i})" stroke="{rim}" stroke-opacity="0.38" stroke-width="0.9"/>'
+            )
+            if i == 1:
+                # Subtle cloud wisps on Earth-like blue planet
+                planet_graphic += f'<path d="M{-pr*0.55:.1f},{-pr*0.2:.1f} Q0,{-pr*0.45:.1f} {pr*0.5:.1f},{-pr*0.1:.1f}" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round"/>'
+            elif i == 5:
+                # Crisp glowing teal rim eclipse look (bottom planet in Image 5)
+                planet_graphic += f'<circle r="{pr:.1f}" fill="none" stroke="#2dd4bf" stroke-opacity="0.7" stroke-width="1.4"/>'
+
         body += (
-            f'<path d="{path}" fill="none" stroke="{col}" stroke-opacity="0.22" stroke-width="1.1" stroke-dasharray="4 5"/>'
             f'<g>'
-            f'<circle r="{pr+5:.1f}" fill="{col}" opacity="0.18"/>'
-            f'<circle r="{pr:.1f}" fill="{col}" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1"/>'
-            f'<rect x="{-pw/2:.1f}" y="{pr+7:.1f}" width="{pw:.1f}" height="20" rx="10" fill="#0d111a" fill-opacity="0.92" stroke="{LINE}" stroke-width="1"/>'
-            + t(0, pr + 20.5, rname, 10.5, TXT, "middle", extra=f'font-family="{MONO}" font-weight="600"')
-            + f'<animateMotion dur="{dur}s" begin="-{i*6.5:.1f}s" repeatCount="indefinite" path="{path}"/>'
+            f'{planet_graphic}'
+            f'<rect x="{-pw/2:.1f}" y="{pr+8:.1f}" width="{pw:.1f}" height="20" rx="10" fill="#070a14" fill-opacity="0.86" stroke="{rim}" stroke-opacity="0.45" stroke-width="0.9"/>'
+            + t(0, pr + 21.5, rname, 10.5, "#f1f5f9", "middle", extra=f'font-family="{MONO}" font-weight="600"')
+            + f'<animateMotion dur="{dur}s" begin="{begin:.1f}s" repeatCount="indefinite" path="{path}"/>'
             + '</g>'
         )
 
-    save("orbit", h, body, seed=18, cosmic=True)
+    save("orbit", h, body, seed=18, extra_defs=extra_defs, cosmic=False)
 
 
 def main(d):
@@ -1099,7 +1274,7 @@ def main(d):
     stars = sum(r["stargazerCount"] for r in repos)
     since = d["createdAt"][:4]
 
-    build_header()
+    build_header(cal)
     build_cards(d["repositories"]["totalCount"], stars, d["followers"]["totalCount"], since)
     build_contrib(cal)
     build_about(d.get("avatarUrl"))

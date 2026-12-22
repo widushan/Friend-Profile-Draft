@@ -2,7 +2,7 @@ name: Build galaxy profile
 on:
   workflow_dispatch:
   push:
-    paths: [build.py, photo.jpg, .github/workflows/galaxy.yml]
+    paths: [build.py, photo.jpg, themes/**, .github/workflows/galaxy.yml]
   schedule:
     - cron: "0 0 * * *"
 permissions:
