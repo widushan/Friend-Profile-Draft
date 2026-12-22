@@ -54,13 +54,13 @@ LANG_COLORS = {
     "Rust": "#dea584",
 }
 
-BG = "#07081a"
-CARD = "#10122c"
-CARD_ALT = "#141638"
-LINE = "#2c2b60"
-TXT = "#f1f5ff"
-DIM = "#9da3c7"
-MUTED = "#6e749b"
+BG = "#0d1117"
+CARD = "#131824"
+CARD_ALT = "#161c2a"
+LINE = "#242b3b"
+TXT = "#f0f4fc"
+DIM = "#94a3b8"
+MUTED = "#64748b"
 PINK = "#e879f9"
 VIOLET = "#8b5cf6"
 CYAN = "#38bdf8"
@@ -228,133 +228,120 @@ def compute_rank(commits, prs, issues, stars, followers):
     return grade, ring_ratio
 
 
-def section_header(eyebrow, title, icon_svg, accent=CYAN, right_pill=None, y=22):
+def section_header(eyebrow, title, icon_svg="", accent=CYAN, right_pill=None, y=22):
     out = ""
-    # Icon badge
+    # Eyebrow tag (clean left-aligned, no icon box)
+    out += t(28, y + 12, eyebrow, 10, accent, extra=f'font-family="{MONO}" font-weight="600" letter-spacing="2.2" opacity="0.9"')
+    # Crisp display title
+    out += t(28, y + 36, title, 21, "url(#titleGrad)", extra='font-weight="700" letter-spacing="-0.4"')
+    # Subtle modern hairline divider with crisp accent segment
     out += (
-        f'<g transform="translate(26,{y})">'
-        f'<rect width="38" height="38" rx="11" fill="{CARD_ALT}" stroke="{accent}" stroke-opacity="0.55" stroke-width="1.2"/>'
-        f'<rect x="1" y="1" width="36" height="18" rx="10" fill="{accent}" fill-opacity="0.10"/>'
-        f'<svg x="8" y="8" width="22" height="22" viewBox="0 0 24 24">{icon_svg}</svg>'
-        f'</g>'
-    )
-    # Eyebrow tag
-    out += t(76, y + 12, eyebrow, 10, accent, extra=f'font-family="{MONO}" font-weight="700" letter-spacing="2.2"')
-    # Gradient display title
-    out += t(76, y + 34, title, 21, "url(#titleGrad)", extra='font-weight="800" letter-spacing="-0.3"')
-    # Decorative divider bar beneath title
-    out += (
-        f'<line x1="26" y1="{y+50}" x2="874" y2="{y+50}" stroke="url(#dividerGrad)" stroke-width="1"/>'
-        f'<circle cx="26" cy="{y+50}" r="2.5" fill="{accent}"/>'
-        f'<circle cx="874" cy="{y+50}" r="2" fill="{VIOLET}" opacity="0.6"/>'
+        f'<line x1="28" y1="{y+50}" x2="872" y2="{y+50}" stroke="{LINE}" stroke-width="1"/>'
+        f'<rect x="28" y="{y+49}" width="54" height="2" rx="1" fill="{accent}" opacity="0.85"/>'
     )
     # Optional right pill badge
     if right_pill:
-        pw = max(110, len(right_pill) * 7.2 + 34)
-        px = 874 - pw
+        pw = max(110, len(right_pill) * 7.1 + 32)
+        px = 872 - pw
         out += (
-            f'<rect x="{px:.0f}" y="{y+6}" width="{pw:.0f}" height="26" rx="13" fill="{CARD_ALT}" stroke="{accent}" stroke-opacity="0.45" stroke-width="1"/>'
-            f'<circle cx="{px+14:.0f}" cy="{y+19}" r="3.2" fill="{accent}"/>'
-            + t(px + 24, y + 23, right_pill, 11.5, TXT, extra=f'font-family="{MONO}" font-weight="600"')
+            f'<rect x="{px:.0f}" y="{y+8}" width="{pw:.0f}" height="26" rx="13" fill="{CARD_ALT}" stroke="{LINE}" stroke-width="1"/>'
+            f'<circle cx="{px+14:.0f}" cy="{y+21}" r="3" fill="{accent}"/>'
+            + t(px + 24, y + 25, right_pill, 11.2, DIM, extra=f'font-family="{MONO}" font-weight="500"')
         )
     return out
 
 
-def save(name, h, body, seed=1, extra_defs="", extra_css=""):
+def save(name, h, body, seed=1, extra_defs="", extra_css="", cosmic=False):
     random.seed(seed)
     stars = []
-    for _ in range(max(36, h // 4)):
-        sx = random.randint(12, 888)
-        sy = random.randint(12, h - 12)
-        sr = random.choice([0.55, 0.75, 1.0, 1.35])
-        sc = random.choice(["#ffffff", "#e0f2fe", "#f5d0fe", "#fde68a"])
-        delay = f"{random.random()*4.5:.1f}s"
-        stars.append(f'<circle class="tw" style="animation-delay:{delay}" cx="{sx}" cy="{sy}" r="{sr}" fill="{sc}" opacity="0.75"/>')
-    # Add 3 delicate 4-point sparkles
-    for _ in range(3):
-        sx = random.randint(40, 860)
-        sy = random.randint(24, max(28, h - 24))
-        stars.append(
-            f'<path class="tw" style="animation-delay:{random.random()*3:.1f}s" '
-            f'd="M{sx} {sy-5} L{sx+1.3} {sy-1.3} L{sx+5} {sy} L{sx+1.3} {sy+1.3} L{sx} {sy+5} L{sx-1.3} {sy+1.3} L{sx-5} {sy} L{sx-1.3} {sy-1.3} Z" '
-            f'fill="#ffffff" opacity="0.65"/>'
+    if cosmic:
+        # Subtle, realistic pinpoint stardust only on cosmic hero & orbit canvases
+        for _ in range(max(28, h // 6)):
+            sx = random.randint(14, 886)
+            sy = random.randint(14, h - 14)
+            sr = random.choice([0.45, 0.65, 0.85, 1.05])
+            op = random.choice([0.18, 0.28, 0.42, 0.55])
+            delay = f"{random.random()*5:.1f}s"
+            stars.append(f'<circle class="tw" style="animation-delay:{delay}" cx="{sx}" cy="{sy}" r="{sr}" fill="#e2e8f0" opacity="{op}"/>')
+
+    ambient = ""
+    if cosmic:
+        ambient = (
+            f'<ellipse cx="730" cy="{h*0.42:.0f}" rx="320" ry="{max(110, h*0.55):.0f}" fill="url(#nebB)"/>'
+            f'<ellipse cx="180" cy="{h*0.85:.0f}" rx="280" ry="{max(100, h*0.45):.0f}" fill="url(#nebP)"/>'
         )
+    else:
+        # Natural subtle overhead ambient surface light (no artificial neon blobs or grids)
+        ambient = f'<ellipse cx="450" cy="0" rx="520" ry="{max(90, int(h*0.45))}" fill="url(#topAmbient)"/>'
 
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="900" height="{h}" viewBox="0 0 900 {h}" font-family="{FONT}">
 <style>
-  .tw{{animation:twinkle 4.2s ease-in-out infinite}}
+  .tw{{animation:twinkle 5s ease-in-out infinite}}
   .pulse{{animation:pulseGlow 2.8s ease-in-out infinite}}
-  @keyframes twinkle{{0%,100%{{opacity:.8}}50%{{opacity:.15}}}}
+  @keyframes twinkle{{0%,100%{{opacity:.55}}50%{{opacity:.12}}}}
   @keyframes pulseGlow{{0%,100%{{opacity:1}}50%{{opacity:.45}}}}
   {extra_css}
 </style>
 <defs>
-  <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0%" stop-color="#060717"/>
-    <stop offset="50%" stop-color="#0c0c26"/>
-    <stop offset="100%" stop-color="#070a1f"/>
+  <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#111622"/>
+    <stop offset="100%" stop-color="#0b0f17"/>
   </linearGradient>
-  <linearGradient id="frameBorder" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
-    <stop offset="50%" stop-color="#8b5cf6" stop-opacity="0.35"/>
-    <stop offset="100%" stop-color="#e879f9" stop-opacity="0.45"/>
+  <radialGradient id="topAmbient" cx="50%" cy="0%" r="80%">
+    <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.06"/>
+    <stop offset="100%" stop-color="#94a3b8" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="frameBorder" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+    <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
   </linearGradient>
   <linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0%" stop-color="#ffffff"/>
-    <stop offset="65%" stop-color="#e2e8ff"/>
-    <stop offset="100%" stop-color="#7dd3fc"/>
+    <stop offset="0%" stop-color="#f8fafc"/>
+    <stop offset="100%" stop-color="#cbd5e1"/>
   </linearGradient>
   <linearGradient id="dividerGrad" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.7"/>
-    <stop offset="45%" stop-color="#8b5cf6" stop-opacity="0.45"/>
-    <stop offset="100%" stop-color="#e879f9" stop-opacity="0.1"/>
+    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.6"/>
+    <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.05"/>
   </linearGradient>
   <linearGradient id="accentBar" x1="0" y1="0" x2="1" y2="0">
     <stop offset="0%" stop-color="{CYAN}"/>
-    <stop offset="50%" stop-color="{VIOLET}"/>
+    <stop offset="60%" stop-color="{VIOLET}"/>
     <stop offset="100%" stop-color="{PINK}"/>
   </linearGradient>
   <linearGradient id="cardGlass" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0%" stop-color="#171940" stop-opacity="0.92"/>
-    <stop offset="100%" stop-color="#0d0f28" stop-opacity="0.95"/>
+    <stop offset="0%" stop-color="#161c2a"/>
+    <stop offset="100%" stop-color="#111622"/>
   </linearGradient>
   <linearGradient id="topSheen" x1="0" y1="0" x2="1" y2="0">
     <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-    <stop offset="50%" stop-color="#ffffff" stop-opacity="0.22"/>
+    <stop offset="50%" stop-color="#ffffff" stop-opacity="0.12"/>
     <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
   </linearGradient>
   <radialGradient id="nebP" cx="50%" cy="50%" r="50%">
-    <stop offset="0%" stop-color="{VIOLET}" stop-opacity="0.28"/>
-    <stop offset="55%" stop-color="{PINK}" stop-opacity="0.10"/>
-    <stop offset="100%" stop-color="{PINK}" stop-opacity="0"/>
+    <stop offset="0%" stop-color="#6366f1" stop-opacity="0.11"/>
+    <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
   </radialGradient>
   <radialGradient id="nebB" cx="50%" cy="50%" r="50%">
-    <stop offset="0%" stop-color="{CYAN}" stop-opacity="0.24"/>
-    <stop offset="60%" stop-color="#3b82f6" stop-opacity="0.08"/>
+    <stop offset="0%" stop-color="{CYAN}" stop-opacity="0.10"/>
     <stop offset="100%" stop-color="{CYAN}" stop-opacity="0"/>
   </radialGradient>
   <radialGradient id="sunCore" cx="50%" cy="50%" r="50%">
     <stop offset="0%" stop-color="#fffbeb"/>
     <stop offset="22%" stop-color="#fde68a"/>
-    <stop offset="48%" stop-color="#f59e0b" stop-opacity="0.65"/>
-    <stop offset="75%" stop-color="#ec4899" stop-opacity="0.22"/>
+    <stop offset="48%" stop-color="#f59e0b" stop-opacity="0.50"/>
+    <stop offset="76%" stop-color="#a855f7" stop-opacity="0.12"/>
     <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
   </radialGradient>
-  <pattern id="microGrid" width="32" height="32" patternUnits="userSpaceOnUse">
-    <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#8b95d6" stroke-width="0.5" stroke-opacity="0.055"/>
-  </pattern>
-  <clipPath id="outerClip"><rect width="900" height="{h}" rx="18"/></clipPath>
+  <clipPath id="outerClip"><rect width="900" height="{h}" rx="16"/></clipPath>
   {extra_defs}
 </defs>
 <g clip-path="url(#outerClip)">
   <rect width="900" height="{h}" fill="url(#bgGrad)"/>
-  <rect width="900" height="{h}" fill="url(#microGrid)"/>
-  <ellipse cx="140" cy="{h*0.75:.0f}" rx="340" ry="{max(120, h*0.65):.0f}" fill="url(#nebP)"/>
-  <ellipse cx="760" cy="{h*0.25:.0f}" rx="340" ry="{max(120, h*0.65):.0f}" fill="url(#nebB)"/>
+  {ambient}
   {"".join(stars)}
   {body}
 </g>
-<rect x="0.75" y="0.75" width="898.5" height="{h-1.5}" rx="17.5" fill="none" stroke="url(#frameBorder)" stroke-width="1.2"/>
+<rect x="0.6" y="0.6" width="898.8" height="{h-1.2}" rx="15.5" fill="none" stroke="url(#frameBorder)" stroke-width="1"/>
 </svg>'''
     with open(f"assets/{name}.svg", "w", encoding="utf-8") as f:
         f.write(svg)
@@ -464,129 +451,103 @@ def ascii_art(url):
 
 
 def build_header():
-    h = 300
+    h = 264
     extra_defs = f'''
     <linearGradient id="heroName" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="55%" stop-color="#e0e7ff"/>
-      <stop offset="100%" stop-color="#38bdf8"/>
+      <stop offset="65%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#7dd3fc"/>
     </linearGradient>
     <linearGradient id="ringA" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="{CYAN}" stop-opacity="0.9"/>
-      <stop offset="50%" stop-color="{VIOLET}" stop-opacity="0.4"/>
-      <stop offset="100%" stop-color="{PINK}" stop-opacity="0.9"/>
+      <stop offset="0%" stop-color="{CYAN}" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="{VIOLET}" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="{PINK}" stop-opacity="0.65"/>
     </linearGradient>
     <linearGradient id="ringB" x1="1" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="{GOLD}" stop-opacity="0.85"/>
-      <stop offset="50%" stop-color="{PINK}" stop-opacity="0.25"/>
-      <stop offset="100%" stop-color="{CYAN}" stop-opacity="0.7"/>
+      <stop offset="0%" stop-color="{GOLD}" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="{PINK}" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="{CYAN}" stop-opacity="0.5"/>
     </linearGradient>
     <radialGradient id="planetBlue" cx="35%" cy="30%" r="70%">
       <stop offset="0%" stop-color="#7dd3fc"/>
-      <stop offset="45%" stop-color="#2563eb"/>
-      <stop offset="100%" stop-color="#1e1b4b"/>
+      <stop offset="50%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#172554"/>
     </radialGradient>
     <radialGradient id="planetPink" cx="35%" cy="30%" r="70%">
       <stop offset="0%" stop-color="#f5d0fe"/>
       <stop offset="50%" stop-color="#c026d3"/>
-      <stop offset="100%" stop-color="#3b0764"/>
+      <stop offset="100%" stop-color="#4a044e"/>
     </radialGradient>
-    <linearGradient id="shootGrad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.85"/>
-    </linearGradient>
     '''
 
-    # Subtle perspective arc + shooting stars
+    # Subtle horizon curve
     body = '''
-    <path d="M 0 280 Q 450 230 900 280 L 900 300 L 0 300 Z" fill="#12143a" opacity="0.45"/>
-    <path d="M 0 280 Q 450 230 900 280" fill="none" stroke="url(#accentBar)" stroke-width="1" opacity="0.35"/>
-    <line x1="480" y1="36" x2="555" y2="54" stroke="url(#shootGrad)" stroke-width="1.4" stroke-linecap="round" opacity="0.55"/>
-    <circle cx="555" cy="54" r="1.8" fill="#e0f2fe"/>
-    <line x1="590" y1="252" x2="640" y2="262" stroke="url(#shootGrad)" stroke-width="1.1" stroke-linecap="round" opacity="0.4"/>
+    <path d="M 0 248 Q 450 208 900 248 L 900 264 L 0 264 Z" fill="#131927" opacity="0.48"/>
+    <path d="M 0 248 Q 450 208 900 248" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
     '''
 
-    # Left side: Status pill
+    # Eyebrow + Hero Name + Accent Bar (clean, balanced vertically without status pill)
+    body += t(46, 62, "// HELLO UNIVERSE, I'M", 11.5, CYAN, extra=f'font-family="{MONO}" font-weight="600" letter-spacing="2.4" opacity="0.9"')
+    body += t(44, 112, "Lakshitha Sankalpa", 44, "url(#heroName)", extra='font-weight="800" letter-spacing="-0.8"')
     body += (
-        f'<rect x="44" y="34" width="292" height="28" rx="14" fill="#0d2229" stroke="{MINT}" stroke-opacity="0.5" stroke-width="1"/>'
-        f'<circle cx="62" cy="48" r="5.5" fill="{MINT}" opacity="0.25" class="pulse"/>'
-        f'<circle cx="62" cy="48" r="3.2" fill="{MINT}"/>'
-        + t(75, 52, "AVAILABLE FOR FREELANCE & COLLABS", 10.5, "#a7f3d0", extra=f'font-family="{MONO}" font-weight="700" letter-spacing="1.1"')
+        f'<rect x="46" y="126" width="180" height="3.2" rx="1.6" fill="url(#accentBar)" opacity="0.9"/>'
     )
 
-    # Eyebrow + Hero Name + Accent Bar
-    body += t(46, 94, "// HELLO UNIVERSE, I'M", 12, CYAN, extra=f'font-family="{MONO}" font-weight="700" letter-spacing="2.6"')
-    body += t(44, 144, "Lakshitha Sankalpa", 44, "url(#heroName)", extra='font-weight="800" letter-spacing="-0.8"')
-    body += (
-        f'<rect x="46" y="158" width="220" height="4" rx="2" fill="url(#accentBar)"/>'
-        f'<circle cx="272" cy="160" r="2.5" fill="{PINK}"/>'
-        f'<circle cx="282" cy="160" r="1.6" fill="{CYAN}" opacity="0.6"/>'
-    )
-
-    # Role Glass Pills with icons
+    # Role Pills with icons
     roles = [
         ("Full Stack Developer", CYAN, '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
-        ("Freelancer", VIOLET, '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="none" stroke="#c084fc" stroke-width="2" stroke-linejoin="round"/>'),
+        ("Freelancer", VIOLET, '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round"/>'),
         ("Volunteer", PINK, '<path d="M12 21s-7-4.5-9-9a5.2 5.2 0 0 1 9-3.4A5.2 5.2 0 0 1 21 12c-2 4.5-9 9-9 9z" fill="none" stroke="#f472b6" stroke-width="1.9" stroke-linejoin="round"/>'),
     ]
     rx = 44
     for label, color, icon in roles:
         rw = len(label) * 7.5 + 44
         body += (
-            f'<rect x="{rx:.0f}" y="180" width="{rw:.0f}" height="34" rx="10" fill="url(#cardGlass)" stroke="{color}" stroke-opacity="0.45" stroke-width="1"/>'
-            f'<rect x="{rx+1:.0f}" y="181" width="{rw-2:.0f}" height="1" fill="url(#topSheen)"/>'
-            f'<svg x="{rx+11:.0f}" y="189" width="16" height="16" viewBox="0 0 24 24">{icon}</svg>'
-            + t(rx + 33, 201, label, 12.5, TXT, extra='font-weight="600"')
+            f'<rect x="{rx:.0f}" y="148" width="{rw:.0f}" height="34" rx="10" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
+            f'<rect x="{rx+1:.0f}" y="149" width="{rw-2:.0f}" height="1" fill="url(#topSheen)"/>'
+            f'<svg x="{rx+11:.0f}" y="157" width="16" height="16" viewBox="0 0 24 24">{icon}</svg>'
+            + t(rx + 33, 169, label, 12.5, TXT, extra='font-weight="600"')
         )
         rx += rw + 10
 
     # Meta info row (location + company)
     body += (
-        '<svg x="46" y="233" width="14" height="14" viewBox="0 0 24 24">'
-        '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z" fill="none" stroke="#9da3c7" stroke-width="2"/>'
+        '<svg x="46" y="201" width="14" height="14" viewBox="0 0 24 24">'
+        '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z" fill="none" stroke="#94a3b8" stroke-width="2"/>'
         '<circle cx="12" cy="9.5" r="2.2" fill="#38bdf8"/></svg>'
-        + t(65, 244, "Negombo, Sri Lanka", 12.5, DIM, extra='font-weight="500"')
-        + t(194, 244, "•", 12.5, MUTED)
-        + '<svg x="208" y="233" width="14" height="14" viewBox="0 0 24 24">'
-        '<rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="#9da3c7" stroke-width="2"/>'
-        '<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" fill="none" stroke="#9da3c7" stroke-width="2"/></svg>'
-        + t(228, 244, "Enrich Arcane (Pvt) Ltd", 12.5, DIM, extra='font-weight="500"')
+        + t(65, 212, "Negombo, Sri Lanka", 12.5, DIM, extra='font-weight="500"')
+        + t(194, 212, "•", 12.5, MUTED)
+        + '<svg x="208" y="201" width="14" height="14" viewBox="0 0 24 24">'
+        '<rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="#94a3b8" stroke-width="2"/>'
+        '<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" fill="none" stroke="#94a3b8" stroke-width="2"/></svg>'
+        + t(228, 212, "Enrich Arcane (Pvt) Ltd", 12.5, DIM, extra='font-weight="500"')
     )
 
-    # Right side: Creative Cosmic Orbital Solar System + HUD
-    cx, cy = 735, 150
-    orbit1 = f"M{cx-124},{cy}a124,42 0 1,0 248,0a124,42 0 1,0 -248,0"
-    orbit2 = f"M{cx-88},{cy}a88,30 0 1,0 176,0a88,30 0 1,0 -176,0"
+    # Right side: Refined Cosmic Orbital Solar System
+    cx, cy = 735, 132
+    orbit1 = f"M{cx-118},{cy}a118,38 0 1,0 236,0a118,38 0 1,0 -236,0"
+    orbit2 = f"M{cx-82},{cy}a82,27 0 1,0 164,0a82,27 0 1,0 -164,0"
     body += f'''
-    <circle cx="{cx}" cy="{cy}" r="118" fill="none" stroke="{CYAN}" stroke-opacity="0.14" stroke-dasharray="3 6"/>
-    <circle cx="{cx}" cy="{cy}" r="94" fill="none" stroke="{VIOLET}" stroke-opacity="0.18" stroke-dasharray="8 5"/>
-    <circle cx="{cx}" cy="{cy}" r="112" fill="url(#sunCore)" opacity="0.88"/>
+    <circle cx="{cx}" cy="{cy}" r="106" fill="none" stroke="#94a3b8" stroke-opacity="0.09" stroke-dasharray="3 6"/>
+    <circle cx="{cx}" cy="{cy}" r="102" fill="url(#sunCore)" opacity="0.82"/>
     <g transform="rotate(-18 {cx} {cy})">
-      <ellipse cx="{cx}" cy="{cy}" rx="124" ry="42" fill="none" stroke="url(#ringA)" stroke-width="1.6"/>
-      <ellipse cx="{cx}" cy="{cy}" rx="88" ry="30" fill="none" stroke="url(#ringB)" stroke-width="1.2" stroke-dasharray="6 4"/>
+      <ellipse cx="{cx}" cy="{cy}" rx="118" ry="38" fill="none" stroke="url(#ringA)" stroke-width="1.4"/>
+      <ellipse cx="{cx}" cy="{cy}" rx="82" ry="27" fill="none" stroke="url(#ringB)" stroke-width="1.1" stroke-dasharray="6 4"/>
       <g>
-        <circle r="11" fill="url(#planetBlue)"/>
-        <circle cx="-3" cy="-3" r="3" fill="#e0f2fe" opacity="0.65"/>
+        <circle r="10" fill="url(#planetBlue)"/>
+        <circle cx="-2.8" cy="-2.8" r="2.6" fill="#e0f2fe" opacity="0.6"/>
         <animateMotion dur="18s" repeatCount="indefinite" path="{orbit1}"/>
       </g>
       <g>
-        <circle r="7.5" fill="url(#planetPink)"/>
+        <circle r="6.8" fill="url(#planetPink)"/>
         <animateMotion dur="11s" begin="-4s" repeatCount="indefinite" path="{orbit2}"/>
       </g>
     </g>
-    <circle cx="{cx}" cy="{cy}" r="36" fill="url(#sunCore)"/>
-    <circle cx="{cx}" cy="{cy}" r="18" fill="#fffbeb" opacity="0.92"/>
-    <circle cx="{cx}" cy="{cy}" r="25" fill="none" stroke="#fde68a" stroke-opacity="0.45" stroke-width="1.2"/>
-    <g transform="translate(768, 34)">
-      <rect width="96" height="26" rx="8" fill="#10122c" fill-opacity="0.88" stroke="{CYAN}" stroke-opacity="0.4"/>
-      <text x="48" y="17" font-size="11" fill="{CYAN}" text-anchor="middle" font-family="{MONO}" font-weight="700">&lt;FullStack/&gt;</text>
-    </g>
-    <g transform="translate(598, 232)">
-      <rect width="106" height="26" rx="8" fill="#10122c" fill-opacity="0.88" stroke="{PINK}" stroke-opacity="0.4"/>
-      <text x="53" y="17" font-size="10.5" fill="{PINK}" text-anchor="middle" font-family="{MONO}" font-weight="700">✦ COSMIC DEV</text>
-    </g>
+    <circle cx="{cx}" cy="{cy}" r="32" fill="url(#sunCore)"/>
+    <circle cx="{cx}" cy="{cy}" r="16" fill="#fffbeb" opacity="0.92"/>
+    <circle cx="{cx}" cy="{cy}" r="22" fill="none" stroke="#fde68a" stroke-opacity="0.35" stroke-width="1"/>
     '''
-    save("header", h, body, seed=11, extra_defs=extra_defs)
+    save("header", h, body, seed=11, extra_defs=extra_defs, cosmic=True)
 
 
 def build_cards(repo_count, stars_count, followers_count, since_year):
@@ -630,8 +591,8 @@ def build_cards(repo_count, stars_count, followers_count, since_year):
     extra_defs = ""
     for i, (_, _, _, col, _, _) in enumerate(cards):
         extra_defs += (
-            f'<radialGradient id="cg{i}" cx="85%" cy="15%" r="75%">'
-            f'<stop offset="0%" stop-color="{col}" stop-opacity="0.22"/>'
+            f'<radialGradient id="cg{i}" cx="85%" cy="10%" r="75%">'
+            f'<stop offset="0%" stop-color="{col}" stop-opacity="0.10"/>'
             f'<stop offset="100%" stop-color="{col}" stop-opacity="0"/>'
             f'</radialGradient>'
         )
@@ -644,11 +605,11 @@ def build_cards(repo_count, stars_count, followers_count, since_year):
         ch = 132
         body += (
             f'<g>'
-            f'<rect x="{x}" y="{y}" width="{cw}" height="{ch}" rx="15" fill="url(#cardGlass)" stroke="{col}" stroke-opacity="0.34" stroke-width="1.1"/>'
-            f'<rect x="{x}" y="{y}" width="{cw}" height="{ch}" rx="15" fill="url(#cg{i})"/>'
-            f'<rect x="{x+14}" y="{y}" width="{cw-28}" height="2.5" rx="1.25" fill="{col}" opacity="0.85"/>'
+            f'<rect x="{x}" y="{y}" width="{cw}" height="{ch}" rx="14" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
+            f'<rect x="{x}" y="{y}" width="{cw}" height="{ch}" rx="14" fill="url(#cg{i})"/>'
+            f'<rect x="{x+16}" y="{y}" width="44" height="2" rx="1" fill="{col}" opacity="0.85"/>'
             # Icon pill top-left
-            f'<rect x="{x+16}" y="{y+16}" width="34" height="34" rx="10" fill="#0b0d24" stroke="{col}" stroke-opacity="0.45" stroke-width="1"/>'
+            f'<rect x="{x+16}" y="{y+16}" width="34" height="34" rx="10" fill="#0d111a" stroke="{LINE}" stroke-width="1"/>'
             f'<svg x="{x+23}" y="{y+23}" width="20" height="20" viewBox="0 0 24 24">{icon}</svg>'
             # Subtle index badge top-right
             + t(x + cw - 16, y + 36, f"#{idx}", 11, MUTED, "end", extra=f'font-family="{MONO}" font-weight="700"')
@@ -683,11 +644,11 @@ def build_contrib(cal):
     body += f'<rect x="26" y="88" width="848" height="148" rx="14" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
 
     col_map = {
-        "NONE": "#17183c",
-        "FIRST_QUARTILE": "#3b2c85",
-        "SECOND_QUARTILE": "#7c3aed",
-        "THIRD_QUARTILE": "#e879f9",
-        "FOURTH_QUARTILE": "#fbbf24",
+        "NONE": "#161d2b",
+        "FIRST_QUARTILE": "#1e3a5f",
+        "SECOND_QUARTILE": "#2563eb",
+        "THIRD_QUARTILE": "#8b5cf6",
+        "FOURTH_QUARTILE": "#38bdf8",
     }
 
     weeks = cal["weeks"][-52:]
@@ -710,7 +671,7 @@ def build_contrib(cal):
 
     # Legend bottom-right
     body += t(690, 227, "Less", 10, MUTED, "end", extra=f'font-family="{MONO}"')
-    for idx, c_val in enumerate(["#17183c", "#3b2c85", "#7c3aed", "#e879f9", "#fbbf24"]):
+    for idx, c_val in enumerate(["#161d2b", "#1e3a5f", "#2563eb", "#8b5cf6", "#38bdf8"]):
         body += f'<rect x="{700 + idx * 17}" y="217" width="12" height="12" rx="3" fill="{c_val}"/>'
     body += t(792, 227, "More", 10, MUTED, "start", extra=f'font-family="{MONO}"')
     body += t(42, 227, "Daily commit & contribution pulse · synced via GitHub GraphQL", 10.5, MUTED, extra=f'font-family="{MONO}"')
@@ -732,9 +693,9 @@ def build_about(avatar_url):
 
     # Left panel: ASCII Avatar Card
     body += (
-        f'<rect x="26" y="88" width="356" height="358" rx="14" fill="url(#cardGlass)" stroke="{VIOLET}" stroke-opacity="0.38" stroke-width="1.1"/>'
-        f'<rect x="26" y="88" width="356" height="32" rx="14" fill="#181a42"/>'
-        f'<rect x="26" y="106" width="356" height="14" fill="#181a42"/>'
+        f'<rect x="26" y="88" width="356" height="358" rx="14" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
+        f'<rect x="26" y="88" width="356" height="32" rx="14" fill="#171e2e"/>'
+        f'<rect x="26" y="106" width="356" height="14" fill="#171e2e"/>'
         f'<line x1="26" y1="120" x2="382" y2="120" stroke="{LINE}" stroke-width="1"/>'
         f'<circle cx="44" cy="104" r="4.5" fill="#fb7185"/><circle cx="59" cy="104" r="4.5" fill="#fbbf24"/><circle cx="74" cy="104" r="4.5" fill="#34d399"/>'
         + t(204, 108, "avatar.ascii — 52×28", 11, DIM, "middle", extra=f'font-family="{MONO}"')
@@ -743,14 +704,13 @@ def build_about(avatar_url):
     lines = ascii_art(avatar_url)
     if lines:
         for i, line in enumerate(lines):
-            body += t(40, 140 + i * 10.6, line, 9.6, "#c7d2fe", extra=f'font-family="{MONO}" xml:space="preserve" textLength="328"')
+            body += t(40, 140 + i * 10.6, line, 9.6, "#cbd5e1", extra=f'font-family="{MONO}" xml:space="preserve" textLength="328"')
     else:
-        # Clean cosmic holographic avatar placeholder for offline --demo mode
+        # Clean holographic avatar placeholder for offline --demo mode
         cx, cy = 204, 272
         body += (
-            f'<circle cx="{cx}" cy="{cy}" r="88" fill="url(#nebB)" opacity="0.7"/>'
-            f'<circle cx="{cx}" cy="{cy}" r="74" fill="none" stroke="{CYAN}" stroke-opacity="0.35" stroke-dasharray="5 5"/>'
-            f'<circle cx="{cx}" cy="{cy}" r="56" fill="#0d1030" stroke="{VIOLET}" stroke-opacity="0.65" stroke-width="1.5"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="74" fill="none" stroke="{LINE}" stroke-dasharray="5 5"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="56" fill="#0d111a" stroke="{LINE}" stroke-width="1.4"/>'
             f'<circle cx="{cx}" cy="{cy-14}" r="18" fill="none" stroke="{CYAN}" stroke-width="2.2"/>'
             f'<path d="M{cx-30} {cy+32} C{cx-28} {cy+10} {cx+28} {cy+10} {cx+30} {cy+32}" fill="none" stroke="{CYAN}" stroke-width="2.2" stroke-linecap="round"/>'
             + t(cx, 386, "LakshithaSankalpa", 13, TXT, "middle", extra=f'font-family="{MONO}" font-weight="700"')
@@ -760,9 +720,9 @@ def build_about(avatar_url):
     # Right panel: Terminal Bio Card
     tx, tw = 398, 476
     body += (
-        f'<rect x="{tx}" y="88" width="{tw}" height="358" rx="14" fill="url(#cardGlass)" stroke="{CYAN}" stroke-opacity="0.35" stroke-width="1.1"/>'
-        f'<rect x="{tx}" y="88" width="{tw}" height="32" rx="14" fill="#181a42"/>'
-        f'<rect x="{tx}" y="106" width="{tw}" height="14" fill="#181a42"/>'
+        f'<rect x="{tx}" y="88" width="{tw}" height="358" rx="14" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
+        f'<rect x="{tx}" y="88" width="{tw}" height="32" rx="14" fill="#171e2e"/>'
+        f'<rect x="{tx}" y="106" width="{tw}" height="14" fill="#171e2e"/>'
         f'<line x1="{tx}" y1="120" x2="{tx+tw}" y2="120" stroke="{LINE}" stroke-width="1"/>'
         f'<circle cx="{tx+18}" cy="104" r="4.5" fill="#fb7185"/><circle cx="{tx+33}" cy="104" r="4.5" fill="#fbbf24"/><circle cx="{tx+48}" cy="104" r="4.5" fill="#34d399"/>'
         + t(tx + 68, 108, "lakshitha@galaxy ~ % neofetch --profile", 11, CYAN, extra=f'font-family="{MONO}"')
@@ -837,12 +797,11 @@ def build_tech():
     )
 
     for gi, (group, accent, items, cols, py, ph) in enumerate(blocks):
-        # Category outer glass container
+        # Category outer clean slate container
         body += (
-            f'<rect x="26" y="{py}" width="848" height="{ph}" rx="15" fill="url(#cardGlass)" stroke="{accent}" stroke-opacity="0.32" stroke-width="1.1"/>'
-            f'<rect x="40" y="{py}" width="110" height="2.2" rx="1.1" fill="{accent}" opacity="0.85"/>'
-            f'<circle cx="46" cy="{py+24}" r="4" fill="{accent}"/>'
-            + t(58, py + 28, group.upper(), 12, accent, extra=f'font-family="{MONO}" font-weight="700" letter-spacing="1.8"')
+            f'<rect x="26" y="{py}" width="848" height="{ph}" rx="14" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
+            f'<circle cx="46" cy="{py+24}" r="3.5" fill="{accent}"/>'
+            + t(58, py + 28, group.upper(), 11.5, DIM, extra=f'font-family="{MONO}" font-weight="700" letter-spacing="1.8"')
             + t(856, py + 28, f"{len(items)} items", 11, MUTED, "end", extra=f'font-family="{MONO}"')
         )
 
@@ -858,21 +817,21 @@ def build_tech():
             cy = py + 44 + r * 68
             gid = f"tg_{gi}_{idx}"
             extra_defs += (
-                f'<radialGradient id="{gid}" cx="15%" cy="50%" r="65%">'
-                f'<stop offset="0%" stop-color="{brand}" stop-opacity="0.22"/>'
+                f'<radialGradient id="{gid}" cx="14%" cy="50%" r="55%">'
+                f'<stop offset="0%" stop-color="{brand}" stop-opacity="0.11"/>'
                 f'<stop offset="100%" stop-color="{brand}" stop-opacity="0"/>'
                 f'</radialGradient>'
             )
             body += (
                 f'<g>'
-                f'<rect x="{cx:.1f}" y="{cy}" width="{card_w:.1f}" height="{card_h}" rx="12" fill="#0b0d24" stroke="{brand}" stroke-opacity="0.32" stroke-width="1"/>'
-                f'<rect x="{cx:.1f}" y="{cy}" width="{card_w:.1f}" height="{card_h}" rx="12" fill="url(#{gid})"/>'
+                f'<rect x="{cx:.1f}" y="{cy}" width="{card_w:.1f}" height="{card_h}" rx="11" fill="#0d111a" stroke="{LINE}" stroke-width="1"/>'
+                f'<rect x="{cx:.1f}" y="{cy}" width="{card_w:.1f}" height="{card_h}" rx="11" fill="url(#{gid})"/>'
                 # Icon well
-                f'<rect x="{cx+10:.1f}" y="{cy+9}" width="38" height="38" rx="10" fill="#131636" stroke="{brand}" stroke-opacity="0.45" stroke-width="1"/>'
+                f'<rect x="{cx+10:.1f}" y="{cy+9}" width="38" height="38" rx="9" fill="#151b29" stroke="{brand}" stroke-opacity="0.28" stroke-width="1"/>'
                 f'<svg x="{cx+17:.1f}" y="{cy+16}" width="24" height="24" viewBox="0 0 24 24">{tech_logo(name)}</svg>'
                 # Name & role
-                + t(cx + 58, cy + 26, name, 13.5, TXT, extra='font-weight="700"')
-                + t(cx + 58, cy + 42, role, 10.5, DIM)
+                + t(cx + 58, cy + 26, name, 13.5, TXT, extra='font-weight="600"')
+                + t(cx + 58, cy + 42, role, 10.5, MUTED)
                 + '</g>'
             )
 
@@ -975,15 +934,14 @@ def build_stats(d, repos, stars_count):
     # ------------------------------------------------------------------
     lx, ly, lw, lh = 160, 88, 580, 244
     body += (
-        f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" rx="15" fill="url(#cardGlass)" stroke="{CYAN}" stroke-opacity="0.4" stroke-width="1.2"/>'
-        f'<rect x="{lx+20}" y="{ly}" width="{lw-40}" height="2.2" rx="1.1" fill="url(#accentBar)" opacity="0.8"/>'
-        + t(lx + 30, ly + 35, "Most Used Languages", 18, CYAN, extra='font-weight="800"')
+        f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" rx="14" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
+        + t(lx + 30, ly + 35, "Most Used Languages", 17.5, CYAN, extra='font-weight="700"')
         + t(lx + lw - 30, ly + 34, f"Top {len(top_langs)} across public repos", 11, MUTED, "end", extra=f'font-family="{MONO}"')
     )
 
     # Stacked horizontal bar
     bar_x, bar_y, bar_w, bar_h = 190, 140, 520, 12
-    body += f'<rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" rx="6" fill="#171940"/>'
+    body += f'<rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" rx="6" fill="#1b2233"/>'
     cur_x = bar_x
     segs = []
     for lname, sz in top_langs:
@@ -1013,9 +971,8 @@ def build_stats(d, repos, stars_count):
     # ------------------------------------------------------------------
     sx, sy, sw, sh = 26, 348, 416, 200
     body += (
-        f'<rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" rx="15" fill="url(#cardGlass)" stroke="{CYAN}" stroke-opacity="0.4" stroke-width="1.2"/>'
-        f'<rect x="{sx+18}" y="{sy}" width="120" height="2.2" rx="1.1" fill="{CYAN}" opacity="0.85"/>'
-        + t(sx + 24, sy + 34, "My GitHub Statistics", 17, CYAN, extra='font-weight="800"')
+        f'<rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" rx="14" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
+        + t(sx + 24, sy + 34, "My GitHub Statistics", 17, CYAN, extra='font-weight="700"')
     )
 
     stat_rows = [
@@ -1039,7 +996,7 @@ def build_stats(d, repos, stars_count):
     circ = 2 * math.pi * rr
     dash_fill = circ * ring_ratio
     body += (
-        f'<circle cx="{rcx}" cy="{rcy}" r="{rr}" fill="#0b0d24" stroke="#1e2452" stroke-width="7"/>'
+        f'<circle cx="{rcx}" cy="{rcy}" r="{rr}" fill="#0d111a" stroke="#1e2738" stroke-width="7"/>'
         f'<circle cx="{rcx}" cy="{rcy}" r="{rr}" fill="none" stroke="url(#rankArc)" stroke-width="7" '
         f'stroke-linecap="round" stroke-dasharray="{dash_fill:.1f} {circ:.1f}" transform="rotate(-90 {rcx} {rcy})"/>'
         + t(rcx, rcy + 10, grade, 28, "#ffffff", "middle", extra='font-weight="800"')
@@ -1051,11 +1008,10 @@ def build_stats(d, repos, stars_count):
     # ------------------------------------------------------------------
     kx, ky, kw, kh = 456, 348, 418, 200
     body += (
-        f'<rect x="{kx}" y="{ky}" width="{kw}" height="{kh}" rx="15" fill="url(#cardGlass)" stroke="{CYAN}" stroke-opacity="0.4" stroke-width="1.2"/>'
-        f'<rect x="{kx+18}" y="{ky}" width="120" height="2.2" rx="1.1" fill="{MINT}" opacity="0.85"/>'
+        f'<rect x="{kx}" y="{ky}" width="{kw}" height="{kh}" rx="14" fill="url(#cardGlass)" stroke="{LINE}" stroke-width="1"/>'
         # Two vertical dividers
-        f'<line x1="{kx+142}" y1="{ky+28}" x2="{kx+142}" y2="{ky+kh-28}" stroke="url(#vDiv)" stroke-width="1.2"/>'
-        f'<line x1="{kx+276}" y1="{ky+28}" x2="{kx+276}" y2="{ky+kh-28}" stroke="url(#vDiv)" stroke-width="1.2"/>'
+        f'<line x1="{kx+142}" y1="{ky+28}" x2="{kx+142}" y2="{ky+kh-28}" stroke="{LINE}" stroke-width="1"/>'
+        f'<line x1="{kx+276}" y1="{ky+28}" x2="{kx+276}" y2="{ky+kh-28}" stroke="{LINE}" stroke-width="1"/>'
     )
 
     # Col 1: Total Contributions
@@ -1069,9 +1025,9 @@ def build_stats(d, repos, stars_count):
     # Col 2: Current Streak with glowing ring + flame icon at top
     c2x, c2y, cr = kx + 209, ky + 78, 36
     body += (
-        f'<circle cx="{c2x}" cy="{c2y}" r="{cr}" fill="#0b0d24" stroke="url(#streakArc)" stroke-width="4.5"/>'
+        f'<circle cx="{c2x}" cy="{c2y}" r="{cr}" fill="#0d111a" stroke="url(#streakArc)" stroke-width="4.5"/>'
         # Cutout pill behind flame at top of ring
-        f'<circle cx="{c2x}" cy="{c2y-cr}" r="11" fill="#10122c"/>'
+        f'<circle cx="{c2x}" cy="{c2y-cr}" r="11" fill="#131824"/>'
         # Flame icon
         f'<svg x="{c2x-10}" y="{c2y-cr-11}" width="20" height="20" viewBox="0 0 24 24">'
         '<path d="M12.3 2.5c.8 3.2-1.8 5-1.8 7.5 0 1.4 1.1 2.4 2.4 2.4 1.6 0 2.5-1.4 2.4-3.2 2.4 1.9 3.7 4.4 3.7 7.1A7 7 0 0 1 5 16.3c0-3.4 2.1-6.5 4.8-8.9-.3 1.4.3 2.4 1.2 2.6-.9-2.2-.3-5.2 1.3-7.5z" fill="#38bdf8"/>'
@@ -1127,13 +1083,13 @@ def build_orbit(repos):
             f'<g>'
             f'<circle r="{pr+5:.1f}" fill="{col}" opacity="0.18"/>'
             f'<circle r="{pr:.1f}" fill="{col}" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1"/>'
-            f'<rect x="{-pw/2:.1f}" y="{pr+7:.1f}" width="{pw:.1f}" height="20" rx="10" fill="#0b0d24" fill-opacity="0.9" stroke="{col}" stroke-opacity="0.5" stroke-width="0.9"/>'
+            f'<rect x="{-pw/2:.1f}" y="{pr+7:.1f}" width="{pw:.1f}" height="20" rx="10" fill="#0d111a" fill-opacity="0.92" stroke="{LINE}" stroke-width="1"/>'
             + t(0, pr + 20.5, rname, 10.5, TXT, "middle", extra=f'font-family="{MONO}" font-weight="600"')
             + f'<animateMotion dur="{dur}s" begin="-{i*6.5:.1f}s" repeatCount="indefinite" path="{path}"/>'
             + '</g>'
         )
 
-    save("orbit", h, body, seed=18)
+    save("orbit", h, body, seed=18, cosmic=True)
 
 
 def main(d):
